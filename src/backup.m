@@ -58,6 +58,7 @@ static void alert(NSString *s){UIAlertController *a=[UIAlertController alertCont
 }
 @end
 static ViePNBackup *target;
+static NSTimer *refreshTimer;
 static void install(void){
  UIWindow *w=nil;
  for(UIScene *scene in UIApplication.sharedApplication.connectedScenes){
@@ -65,11 +66,22 @@ static void install(void){
  for(UIWindow *candidate in ((UIWindowScene *)scene).windows)if(candidate.isKeyWindow){w=candidate;break;}
  if(w)break;
  }
- if(!w){dispatch_after(dispatch_time(DISPATCH_TIME_NOW,3*NSEC_PER_SEC),dispatch_get_main_queue(),^{install();});return;}
+ if(!w)return;
+ if(!button){
  target=[ViePNBackup new];button=[UIButton buttonWithType:UIButtonTypeSystem];
- button.frame=CGRectMake(w.bounds.size.width-104,90,94,38);button.autoresizingMask=UIViewAutoresizingFlexibleLeftMargin;
+ button.autoresizingMask=UIViewAutoresizingFlexibleLeftMargin;
  button.backgroundColor=UIColor.systemBlueColor;button.layer.cornerRadius=12;
  [button setTitle:@"Backup" forState:UIControlStateNormal];[button setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
- [button addTarget:target action:@selector(tap) forControlEvents:UIControlEventTouchUpInside];[w addSubview:button];
+ [button addTarget:target action:@selector(tap) forControlEvents:UIControlEventTouchUpInside];
+ }
+ if(button.superview!=w){
+ [button removeFromSuperview];button.frame=CGRectMake(w.bounds.size.width-104,MAX(90,w.safeAreaInsets.top+12),94,38);
+ [w addSubview:button];
+ }
+ [w bringSubviewToFront:button];
 }
-__attribute__((constructor)) static void start(void){dispatch_after(dispatch_time(DISPATCH_TIME_NOW,8*NSEC_PER_SEC),dispatch_get_main_queue(),^{install();});}
+__attribute__((constructor)) static void start(void){dispatch_async(dispatch_get_main_queue(), ^{
+ refreshTimer=[NSTimer scheduledTimerWithTimeInterval:1.0 repeats:YES block:^(NSTimer *timer){install();}];
+ [NSRunLoop.mainRunLoop addTimer:refreshTimer forMode:NSRunLoopCommonModes];
+ install();
+});}
