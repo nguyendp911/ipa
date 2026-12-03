@@ -1,0 +1,24 @@
+name: ViePN Plus iOS
+on:
+  push:
+    paths:
+      - 'viepn-plus/**'
+      - '.github/workflows/viepn-plus-build.yml'
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile arm64 iOS dylib
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          xcrun --sdk iphoneos clang -arch arm64 -miphoneos-version-min=15.1 -fobjc-arc -fblocks -dynamiclib -framework UIKit -framework Foundation -framework QuartzCore -install_name @rpath/ViePNPlus.dylib viepn-plus/Plus.m -o dist/ViePNPlus.dylib
+          xcrun otool -hv dist/ViePNPlus.dylib
+          shasum -a 256 dist/ViePNPlus.dylib > dist/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ViePNPlus-arm64
+          path: dist/
+          if-no-files-found: error
